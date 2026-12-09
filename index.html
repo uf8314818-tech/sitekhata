@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiteKhata Pro — Construction & Sub-Contractor Financial Tracker</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono for crisp numbers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              500: '#f59e0b',
+              600: '#d97706',
+              700: '#b45309',
+              900: '#78350f',
+            },
+            slate: {
+              850: '#172033',
+              900: '#0f172a',
+              950: '#080d1a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-lg border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold text-xl shadow-md">
+            <i class="fa-solid fa-helmet-safety"></i>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight flex items-center gap-2">
+              SiteKhata <span class="text-xs font-semibold uppercase tracking-wider bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full border border-amber-500/30">Pro</span>
+            </h1>
+            <p class="text-[11px] text-slate-400 hidden sm:block">Construction Sites & Sub-Contractor Ledger</p>
+          </div>
+        </div>
+
+        <!-- Primary Action & Utility Controls -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button onclick="openTransactionModal()" class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-plus"></i>
+            <span>Add Entry <span class="hidden md:inline">(Roznamcha)</span></span>
+          </button>
+
+          <!-- Data Menu Dropdown -->
+          <div class="relative">
+            <button onclick="toggleDataMenu()" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer" title="Data & Backup Options">
+              <i class="fa-solid fa-gear"></i>
+            </button>
+            <div id="dataMenuDropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 text-slate-700 z-50">
+              <div class="px-4 py-2 border-b border-slate-100">
+                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Data Management</p>
+              </div>
+              <button onclick="exportCSV(); toggleDataMenu();" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2.5 transition">
+                <i class="fa-solid fa-file-csv text-emerald-600 w-4"></i> Export Cash Book (CSV)
+              </button>
+              <button onclick="promptResetSampleData(); toggleDataMenu();" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2.5 transition">
+                <i class="fa-solid fa-rotate-right text-amber-600 w-4"></i> Load Sample Data (10 Sites)
+              </button>
+              <button onclick="promptClearAllData(); toggleDataMenu();" class="w-full text-left px-4 py-2.5 text-sm hover:bg-rose-50 text-rose-600 flex items-center gap-2.5 transition">
+                <i class="fa-solid fa-trash-can w-4"></i> Clear All Data
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex space-x-1 sm:space-x-2 overflow-x-auto pb-2 pt-1 no-scrollbar" aria-label="Tabs">
+        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="nav-tab active-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2 transition cursor-pointer">
+          <i class="fa-solid fa-chart-pie"></i>
+          <span>Dashboard (Summary)</span>
+        </button>
+        <button onclick="switchTab('cashbook')" id="tab-cashbook" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2 transition cursor-pointer">
+          <i class="fa-solid fa-book-open"></i>
+          <span>Daily Cash Book (Roznamcha)</span>
+        </button>
+        <button onclick="switchTab('sites')" id="tab-sites" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2 transition cursor-pointer">
+          <i class="fa-solid fa-building"></i>
+          <span>Sites Ledger (<span id="navSiteCount">0</span>)</span>
+        </button>
+        <button onclick="switchTab('subcontractors')" id="tab-subcontractors" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2 transition cursor-pointer">
+          <i class="fa-solid fa-users-gear"></i>
+          <span>Sub-Contractors (Thekedar)</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast / Notification Banner -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== VIEW 1: MASTER DASHBOARD ==================== -->
+    <section id="view-dashboard" class="space-y-6">
+      <!-- Top Date & Quick Filter Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Master Financial Overview</h2>
+          <p class="text-xs text-slate-500">Live status across all active construction projects & sub-contractors</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="bg-slate-100 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-700 flex items-center gap-2">
+            <i class="fa-regular fa-calendar text-amber-600"></i>
+            <span>Today's Activity:</span>
+            <span id="todayNetBadge" class="font-mono font-bold text-slate-900">Rs. 0</span>
+          </div>
+          <button onclick="openSiteModal()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-plus text-amber-400"></i> New Site
+          </button>
+          <button onclick="openSubModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-user-plus text-amber-600"></i> New Sub-Contractor
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Main KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- KPI 1: Total Cash In -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">Cash In (Wasooli)</span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+              <i class="fa-solid fa-arrow-down-left"></i>
+            </div>
+          </div>
+          <p id="kpiTotalIn" class="text-2xl font-extrabold font-mono text-slate-900 tracking-tight">Rs. 0</p>
+          <p class="text-xs text-slate-500 mt-1.5 flex items-center justify-between">
+            <span>Received from Clients</span>
+            <span id="kpiTodayIn" class="text-emerald-600 font-semibold font-mono">+Rs. 0 today</span>
+          </p>
+        </div>
+
+        <!-- KPI 2: Total Cash Out -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg">Invested (Kharcha)</span>
+            <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
+              <i class="fa-solid fa-arrow-up-right"></i>
+            </div>
+          </div>
+          <p id="kpiTotalOut" class="text-2xl font-extrabold font-mono text-slate-900 tracking-tight">Rs. 0</p>
+          <p class="text-xs text-slate-500 mt-1.5 flex items-center justify-between">
+            <span>Material, Labour & Sub-Cont.</span>
+            <span id="kpiTodayOut" class="text-rose-600 font-semibold font-mono">-Rs. 0 today</span>
+          </p>
+        </div>
+
+        <!-- KPI 3: Net Project Cash Flow -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">Net Cash Balance</span>
+            <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
+              <i class="fa-solid fa-scale-balanced"></i>
+            </div>
+          </div>
+          <p id="kpiNetFlow" class="text-2xl font-extrabold font-mono text-slate-900 tracking-tight">Rs. 0</p>
+          <p class="text-xs text-slate-500 mt-1.5">
+            Total Client Receipts minus Expenses
+          </p>
+        </div>
+
+        <!-- KPI 4: Pending Sub-Contractor Balance -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-2.5 py-1 rounded-lg">Thekedar Payable</span>
+            <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+              <i class="fa-solid fa-hand-holding-dollar"></i>
+            </div>
+          </div>
+          <p id="kpiSubPayable" class="text-2xl font-extrabold font-mono text-slate-900 tracking-tight">Rs. 0</p>
+          <p class="text-xs text-slate-500 mt-1.5 flex items-center justify-between">
+            <span>Remaining Work Order Bal.</span>
+            <span id="kpiRetentionHeld" class="text-slate-600 font-medium">Ret: Rs. 0</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Site-by-Site Financial Performance Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Site-Wise Financial Summary (All Active Sites)</h3>
+            <p class="text-xs text-slate-500">Click any site row to inspect its detailed ledger and expense breakdown</p>
+          </div>
+          <div class="relative w-full sm:w-64">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="text" id="dashboardSiteSearch" oninput="renderDashboard()" placeholder="Search site code or client..." class="w-full pl-8 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3.5 px-4 font-bold">Site Code & Location</th>
+                <th class="py-3.5 px-4 font-bold">Client Name</th>
+                <th class="py-3.5 px-4 font-bold text-right">Client Received (In)</th>
+                <th class="py-3.5 px-4 font-bold text-right">Total Invested (Out)</th>
+                <th class="py-3.5 px-4 font-bold text-right">Net Site Cash</th>
+                <th class="py-3.5 px-4 font-bold text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody id="dashboardSitesTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bottom Split: Expense Breakdown & Recent Transactions -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Category Breakdown Card -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+          <h3 class="text-base font-bold text-slate-900 mb-1">Investment Breakdown</h3>
+          <p class="text-xs text-slate-500 mb-4">Where your money is being spent across all sites</p>
+          <div id="categoryBreakdownList" class="space-y-4">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Recent 6 Transactions -->
+        <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden flex flex-col">
+          <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Recent Daily Entries (Roznamcha)</h3>
+              <p class="text-xs text-slate-500">Latest cash movements logged by supervisors</p>
+            </div>
+            <button onclick="switchTab('cashbook')" class="text-xs font-semibold text-amber-600 hover:text-amber-700 cursor-pointer">
+              View All <i class="fa-solid fa-arrow-right ml-1"></i>
+            </button>
+          </div>
+          <div class="overflow-x-auto flex-1">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                  <th class="py-3 px-4 font-bold">Date</th>
+                  <th class="py-3 px-4 font-bold">Site</th>
+                  <th class="py-3 px-4 font-bold">Category / Party</th>
+                  <th class="py-3 px-4 font-bold text-right">Amount (PKR)</th>
+                </tr>
+              </thead>
+              <tbody id="dashboardRecentTxBody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: DAILY CASH BOOK (ROZNAMCHA) ==================== -->
+    <section id="view-cashbook" class="hidden space-y-5">
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Daily Cash Book (Roznamcha)</h2>
+            <p class="text-xs text-slate-500">Complete chronological record of client receipts, sub-contractor payments, material & labour</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="exportCSV()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-download text-emerald-600"></i> Export CSV
+            </button>
+            <button onclick="openTransactionModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-plus"></i> Log New Entry
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+          <div class="relative">
+            <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="text" id="cbSearch" oninput="renderCashBook()" placeholder="Search party, description..." class="w-full pl-8 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+          <select id="cbFilterSite" onchange="renderCashBook()" class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="ALL">All Sites (10+ Projects)</option>
+          </select>
+          <select id="cbFilterType" onchange="renderCashBook()" class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="ALL">All Types (In & Out)</option>
+            <option value="IN">Cash In (Client Receipts)</option>
+            <option value="OUT">Cash Out (Expenses)</option>
+          </select>
+          <select id="cbFilterCategory" onchange="renderCashBook()" class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="ALL">All Categories</option>
+            <option value="Client Receipt">Client Receipt</option>
+            <option value="Sub-Contractor">Sub-Contractor Payment</option>
+            <option value="Material">Material Purchase</option>
+            <option value="Daily Labour">Daily Labour / Hazri</option>
+            <option value="Petty Cash">Petty Cash / Site Misc</option>
+            <option value="Other">Other Expense</option>
+          </select>
+          <input type="date" id="cbFilterDate" onchange="renderCashBook()" class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" title="Filter by specific date">
+        </div>
+
+        <!-- Filtered Totals Strip -->
+        <div class="grid grid-cols-3 gap-3 mt-4">
+          <div class="bg-emerald-50/80 border border-emerald-200/70 rounded-xl p-3">
+            <p class="text-[11px] font-semibold text-emerald-800 uppercase">Filtered Cash In</p>
+            <p id="cbFilteredIn" class="text-sm sm:text-base font-bold font-mono text-emerald-700 mt-0.5">Rs. 0</p>
+          </div>
+          <div class="bg-rose-50/80 border border-rose-200/70 rounded-xl p-3">
+            <p class="text-[11px] font-semibold text-rose-800 uppercase">Filtered Cash Out</p>
+            <p id="cbFilteredOut" class="text-sm sm:text-base font-bold font-mono text-rose-700 mt-0.5">Rs. 0</p>
+          </div>
+          <div class="bg-slate-100 border border-slate-200 rounded-xl p-3">
+            <p class="text-[11px] font-semibold text-slate-600 uppercase">Filtered Net</p>
+            <p id="cbFilteredNet" class="text-sm sm:text-base font-bold font-mono text-slate-900 mt-0.5">Rs. 0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transactions Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900 text-slate-300 text-[11px] uppercase tracking-wider">
+                <th class="py-3.5 px-4 font-bold">Date</th>
+                <th class="py-3.5 px-4 font-bold">Site</th>
+                <th class="py-3.5 px-4 font-bold">Category</th>
+                <th class="py-3.5 px-4 font-bold">Party / Sub-Contractor</th>
+                <th class="py-3.5 px-4 font-bold">Description</th>
+                <th class="py-3.5 px-4 font-bold">Mode</th>
+                <th class="py-3.5 px-4 font-bold text-right">Cash In (+)</th>
+                <th class="py-3.5 px-4 font-bold text-right">Cash Out (-)</th>
+                <th class="py-3.5 px-4 font-bold text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="cashBookTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: SITES LEDGER ==================== -->
+    <section id="view-sites" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Sites Management & Site-Wise Khata</h2>
+          <p class="text-xs text-slate-500">Select any construction site to view its dedicated income, expense breakdown & ledger</p>
+        </div>
+        <button onclick="openSiteModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2 self-start sm:self-auto cursor-pointer">
+          <i class="fa-solid fa-plus"></i> Add New Site
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Sidebar: List of Sites -->
+        <div class="lg:col-span-4 space-y-3">
+          <div class="relative">
+            <i class="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="text" id="siteListSearch" oninput="renderSitesView()" placeholder="Filter sites..." class="w-full pl-9 pr-4 py-2.5 text-xs bg-white border border-slate-200 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+          <div id="sitesSelectorList" class="space-y-2.5 max-h-[650px] overflow-y-auto pr-1">
+            <!-- Site cards populated here -->
+          </div>
+        </div>
+
+        <!-- Right Panel: Selected Site Detailed Ledger -->
+        <div class="lg:col-span-8">
+          <div id="selectedSiteDetailPanel" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <!-- Selected site details populated here -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: SUB-CONTRACTOR LEDGER (THEKEDAR KHATA) ==================== -->
+    <section id="view-subcontractors" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Sub-Contractor Ledger (Thekedar Khata)</h2>
+          <p class="text-xs text-slate-500">Track work orders, advances/running bills paid, retention money, and net payable balances</p>
+        </div>
+        <button onclick="openSubModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2 self-start sm:self-auto cursor-pointer">
+          <i class="fa-solid fa-user-plus"></i> Register Sub-Contractor
+        </button>
+      </div>
+
+      <!-- Sub-Contractor Summary Cards -->
+      <div id="subContractorsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Selected Sub-Contractor Payment History Drawer/Card -->
+      <div id="subContractorHistoryPanel" class="hidden bg-white rounded-2xl shadow-md border border-amber-300 overflow-hidden">
+        <!-- Populated dynamically when a sub-contractor is clicked -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL 1: ADD / EDIT DAILY TRANSACTION ==================== -->
+  <div id="transactionModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 my-8">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-bold">
+            <i class="fa-solid fa-receipt"></i>
+          </div>
+          <div>
+            <h3 id="txModalTitle" class="font-bold text-base">Log Daily Entry (Roznamcha)</h3>
+            <p class="text-[11px] text-slate-400">Record client receipt or site expense</p>
+          </div>
+        </div>
+        <button onclick="closeModal('transactionModal')" class="text-slate-400 hover:text-white p-1.5 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form id="transactionForm" onsubmit="saveTransaction(event)" class="p-6 space-y-4">
+        <input type="hidden" id="txId">
+
+        <!-- Type Toggle Buttons -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Transaction Type</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="cursor-pointer">
+              <input type="radio" name="txType" value="OUT" checked onchange="handleTxTypeChange()" class="peer sr-only">
+              <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-rose-500 peer-checked:bg-rose-50 text-center transition">
+                <i class="fa-solid fa-arrow-up-right text-rose-600 mb-1 block"></i>
+                <span class="text-xs font-bold text-slate-800 block">Cash Out (Kharcha)</span>
+                <span class="text-[10px] text-slate-500">Expense / Advance Paid</span>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="txType" value="IN" onchange="handleTxTypeChange()" class="peer sr-only">
+              <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 text-center transition">
+                <i class="fa-solid fa-arrow-down-left text-emerald-600 mb-1 block"></i>
+                <span class="text-xs font-bold text-slate-800 block">Cash In (Wasooli)</span>
+                <span class="text-[10px] text-slate-500">Client Payment Received</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Date *</label>
+            <input type="date" id="txDate" required class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Site *</label>
+            <select id="txSiteId" required onchange="populateSubContractorsForSite()" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Category *</label>
+            <select id="txCategory" required onchange="handleCategoryChange()" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="Sub-Contractor">Sub-Contractor Payment</option>
+              <option value="Material">Material (Cement, Steel, etc.)</option>
+              <option value="Daily Labour">Daily Labour / Hazri</option>
+              <option value="Petty Cash">Petty Cash / Site Misc</option>
+              <option value="Other">Other Expense</option>
+              <option value="Client Receipt">Client Receipt</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Mode *</label>
+            <select id="txMode" required class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer / Online</option>
+              <option value="Cheque">Cheque</option>
+              <option value="Petty Cash">Petty Cash (Supervisor)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Party / Sub-Contractor Selector or Input -->
+        <div id="subContractorSelectWrapper">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Select Registered Sub-Contractor (Links to Khata) *</label>
+          <select id="txSubContractorId" onchange="syncSubContractorName()" class="w-full px-3.5 py-2.5 text-sm bg-amber-50/60 border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="">-- Choose Sub-Contractor --</option>
+          </select>
+          <p class="text-[11px] text-amber-700 mt-1"><i class="fa-solid fa-link mr-1"></i> This payment will automatically deduct from the sub-contractor's balance.</p>
+        </div>
+
+        <div id="partyTextWrapper">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Party / Vendor / Client Name *</label>
+          <input type="text" id="txPartyName" placeholder="e.g. Bismillah Cement Traders / Mr. Tariq" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Amount (PKR) *</label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">Rs.</span>
+            <input type="number" id="txAmount" required min="1" step="any" placeholder="0" class="w-full pl-11 pr-4 py-2.5 text-base font-mono font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Description / Voucher Note *</label>
+          <input type="text" id="txDescription" required placeholder="e.g. Weekly advance for plaster work / 200 bags cement" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-slate-100">
+          <button type="button" onclick="closeModal('transactionModal')" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md transition cursor-pointer">
+            <i class="fa-solid fa-check mr-1.5"></i> Save Entry
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: ADD / EDIT SITE ==================== -->
+  <div id="siteModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-building text-amber-400"></i> Add Construction Site
+        </h3>
+        <button onclick="closeModal('siteModal')" class="text-slate-400 hover:text-white p-1.5 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <form onsubmit="saveSite(event)" class="p-6 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Site Code *</label>
+            <input type="text" id="siteCode" required placeholder="e.g. S11-DHA" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl uppercase font-mono focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+            <select id="siteStatus" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="Active">Active</option>
+              <option value="Finishing">Finishing</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Project / Site Name & Location *</label>
+          <input type="text" id="siteName" required placeholder="e.g. 500 Sq Yd Bungalow Phase 8" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Client Name *</label>
+          <input type="text" id="siteClient" required placeholder="e.g. Sheikh Farhan" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Estimated Contract Value / Budget (PKR)</label>
+          <input type="number" id="siteBudget" min="0" placeholder="e.g. 25000000" class="w-full px-3.5 py-2.5 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+        </div>
+        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('siteModal')" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md cursor-pointer">Create Site</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: ADD SUB-CONTRACTOR ==================== -->
+  <div id="subModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-users-gear text-amber-400"></i> Register Sub-Contractor
+        </h3>
+        <button onclick="closeModal('subModal')" class="text-slate-400 hover:text-white p-1.5 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <form onsubmit="saveSubContractor(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Sub-Contractor / Thekedar Name *</label>
+          <input type="text" id="subName" required placeholder="e.g. Ustad Kamran & Co." class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Trade / Work Type *</label>
+            <select id="subTrade" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="Grey Structure / Mason">Grey Structure / Mason</option>
+              <option value="Electrician">Electrician</option>
+              <option value="Plumber">Plumber</option>
+              <option value="Steel Fixer (Sariya)">Steel Fixer (Sariya)</option>
+              <option value="Plaster & Paint">Plaster & Paint</option>
+              <option value="Tile & Marble">Tile & Marble</option>
+              <option value="Woodwork / Carpenter">Woodwork / Carpenter</option>
+              <option value="Aluminium & Glass">Aluminium & Glass</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Assigned Site *</label>
+            <select id="subSiteId" required class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Work Order Amount (PKR) *</label>
+            <input type="number" id="subContractAmount" required min="1" placeholder="e.g. 1200000" class="w-full px-3.5 py-2.5 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Retention % (Security)</label>
+            <select id="subRetentionPct" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="0">0% (No Retention)</option>
+              <option value="5" selected>5% Retention</option>
+              <option value="10">10% Retention</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Phone / Notes (Optional)</label>
+          <input type="text" id="subPhone" placeholder="e.g. 0300-1234567 — Rate: Rs. 450/sq.ft" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+        </div>
+        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('subModal')" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md cursor-pointer">Save Sub-Contractor</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: CUSTOM CONFIRMATION DIALOG ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200 text-center space-y-4">
+      <div id="confirmIcon" class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto text-xl">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <div>
+        <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Confirm Action</h3>
+        <p id="confirmMessage" class="text-xs text-slate-500 mt-1.5">Are you sure you want to proceed?</p>
+      </div>
+      <div class="flex items-center justify-center gap-3 pt-2">
+        <button onclick="closeModal('confirmModal')" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Cancel</button>
+        <button id="confirmProceedBtn" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-sm cursor-pointer">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    /* Clean custom utility styles for tabs and scrollbars */
+    .nav-tab {
+      color: #94a3b8;
+    }
+    .nav-tab:hover {
+      color: #f8fafc;
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+    .active-tab {
+      background-color: #f59e0b !important;
+      color: #0f172a !important;
+      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+
+  <script>
+    // ==================== STATE MANAGEMENT & STORAGE ====================
+    const STORAGE_KEY = 'sitekhata_pro_v1';
+
+    let appState = {
+      sites: [],
+      subContractors: [],
+      transactions: [],
+      selectedSiteId: null,
+      selectedSubId: null
+    };
+
+    // Helper: Get today's date in YYYY-MM-DD format
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60 * 1000);
+      return local.toISOString().split('T')[0];
+    }
+
+    // Helper: Get relative date ISO string (daysAgo = 0 means today)
+    function getRelativeDateISO(daysAgo) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      const offset = d.getTimezoneOffset();
+      const local = new Date(d.getTime() - offset * 60 * 1000);
+      return local.toISOString().split('T')[0];
+    }
+
+    // Helper: Format Currency in PKR
+    function formatPKR(amount) {
+      const num = Number(amount) || 0;
+      const prefix = num < 0 ? '-Rs. ' : 'Rs. ';
+      return prefix + Math.abs(Math.round(num)).toLocaleString('en-PK');
+    }
+
+    // Helper: Format Date cleanly (e.g., 09 Dec 2026)
+    function formatDateDisplay(isoStr) {
+      if (!isoStr) return '';
+      const [y, m, d] = isoStr.split('-');
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${d} ${months[parseInt(m, 10) - 1]} ${y}`;
+    }
+
+    // Realistic Sample Data for 10 Active Construction Sites in Pakistan
+    function getSampleData() {
+      const sites = [
+        { id: 'site-1', code: 'S01-DHA', name: '1000 Sq Yd Villa, Phase 6', client: 'Mr. Tariq Mahmood', budget: 45000000, status: 'Active' },
+        { id: 'site-2', code: 'S02-CLF', name: 'Sea View Luxury Apt Renovation', client: 'Dr. Ayesha Siddiqui', budget: 18000000, status: 'Finishing' },
+        { id: 'site-3', code: 'S03-BHR', name: 'Precinct 10A Double Storey', client: 'Haji Abdul Razzaq', budget: 24000000, status: 'Active' },
+        { id: 'site-4', code: 'S04-PECHS', name: 'Commercial Plaza Block 6', client: 'Al-Noor Enterprises', budget: 65000000, status: 'Active' },
+        { id: 'site-5', code: 'S05-GLS', name: '240 Sq Yd Portion Project', client: 'Engr. Kamran Khan', budget: 14500000, status: 'Active' },
+        { id: 'site-6', code: 'S06-NHS', name: 'North Nazimabad Block H House', client: 'Mr. Zubair Ahmed', budget: 21000000, status: 'Finishing' },
+        { id: 'site-7', code: 'S07-KDA', name: 'KDA Scheme 1 Bungalow', client: 'Sheikh Salman', budget: 52000000, status: 'Active' },
+        { id: 'site-8', code: 'S08-MLR', name: 'Malir Cantt Residential Unit', client: 'Col. (R) Farooq', budget: 28000000, status: 'Active' },
+        { id: 'site-9', code: 'S09-FBR', name: 'FB Area Block 14 Warehouse', client: 'Metro Logistics', budget: 35000000, status: 'Active' },
+        { id: 'site-10', code: 'S10-DHA8', name: 'Phase 8 Zulfiqar St. House', client: 'Mrs. Sadia Bilal', budget: 39000000, status: 'Active' }
+      ];
+
+      const subContractors = [
+        { id: 'sub-1', name: 'Ustad Aslam (Mason)', trade: 'Grey Structure / Mason', siteId: 'site-1', contractAmount: 4200000, retentionPct: 5, phone: '0300-2145890 • Rs. 550/sq.ft' },
+        { id: 'sub-2', name: 'Naveed Electricals', trade: 'Electrician', siteId: 'site-1', contractAmount: 950000, retentionPct: 5, phone: '0321-8890123 • Complete wiring' },
+        { id: 'sub-3', name: 'Karim Plumbing Works', trade: 'Plumber', siteId: 'site-2', contractAmount: 650000, retentionPct: 10, phone: '0333-4512987 • UPVC & Sanitary' },
+        { id: 'sub-4', name: 'Bismillah Steel Fixers', trade: 'Steel Fixer (Sariya)', siteId: 'site-4', contractAmount: 2800000, retentionPct: 5, phone: '0312-9087123 • Rs. 18,000/ton' },
+        { id: 'sub-5', name: 'Master Rafiq Plaster & Paint', trade: 'Plaster & Paint', siteId: 'site-3', contractAmount: 1350000, retentionPct: 5, phone: '0301-7765432' },
+        { id: 'sub-6', name: 'Shahid Tile & Marble', trade: 'Tile & Marble', siteId: 'site-6', contractAmount: 1100000, retentionPct: 10, phone: '0345-3321980' },
+        { id: 'sub-7', name: 'Al-Madina Grey Structure', trade: 'Grey Structure / Mason', siteId: 'site-7', contractAmount: 4800000, retentionPct: 5, phone: '0300-9911223' }
+      ];
+
+      const transactions = [
+        // Today's entries
+        { id: 'tx-101', date: getTodayISO(), siteId: 'site-1', type: 'IN', category: 'Client Receipt', partyName: 'Mr. Tariq Mahmood', subContractorId: '', description: '3rd Running Bill Payment Received', amount: 2500000, mode: 'Bank Transfer' },
+        { id: 'tx-102', date: getTodayISO(), siteId: 'site-1', type: 'OUT', category: 'Sub-Contractor', partyName: 'Ustad Aslam (Mason)', subContractorId: 'sub-1', description: 'Weekly Labour & Slab Shuttering Advance', amount: 350000, mode: 'Cash' },
+        { id: 'tx-103', date: getTodayISO(), siteId: 'site-4', type: 'OUT', category: 'Material', partyName: 'Lucky Cement & Steel Depot', subContractorId: '', description: '400 Bags OPC Cement + 3 Tons Steel', amount: 980000, mode: 'Cheque' },
+        { id: 'tx-104', date: getTodayISO(), siteId: 'site-3', type: 'OUT', category: 'Daily Labour', partyName: 'Site Supervisor (Imran)', subContractorId: '', description: 'Daily Mazdoor Hazri & Water Tanker', amount: 42000, mode: 'Petty Cash' },
+
+        // Yesterday & recent days
+        { id: 'tx-105', date: getRelativeDateISO(1), siteId: 'site-4', type: 'IN', category: 'Client Receipt', partyName: 'Al-Noor Enterprises', subContractorId: '', description: '2nd Floor Slab Milestone Payment', amount: 4500000, mode: 'Bank Transfer' },
+        { id: 'tx-106', date: getRelativeDateISO(1), siteId: 'site-4', type: 'OUT', category: 'Sub-Contractor', partyName: 'Bismillah Steel Fixers', subContractorId: 'sub-4', description: '2nd Running Bill Steel Binding', amount: 650000, mode: 'Bank Transfer' },
+        { id: 'tx-107', date: getRelativeDateISO(2), siteId: 'site-2', type: 'IN', category: 'Client Receipt', partyName: 'Dr. Ayesha Siddiqui', subContractorId: '', description: 'Finishing & Sanitary Advance', amount: 1800000, mode: 'Cheque' },
+        { id: 'tx-108', date: getRelativeDateISO(2), siteId: 'site-2', type: 'OUT', category: 'Sub-Contractor', partyName: 'Karim Plumbing Works', subContractorId: 'sub-3', description: 'Concealed Piping Completion Bill', amount: 280000, mode: 'Cash' },
+        { id: 'tx-109', date: getRelativeDateISO(3), siteId: 'site-7', type: 'IN', category: 'Client Receipt', partyName: 'Sheikh Salman', subContractorId: '', description: 'Mobilization & Foundation Advance', amount: 3500000, mode: 'Bank Transfer' },
+        { id: 'tx-110', date: getRelativeDateISO(3), siteId: 'site-7', type: 'OUT', category: 'Sub-Contractor', partyName: 'Al-Madina Grey Structure', subContractorId: 'sub-7', description: 'Excavation & Foundation Advance', amount: 850000, mode: 'Cheque' },
+        { id: 'tx-111', date: getRelativeDateISO(4), siteId: 'site-3', type: 'IN', category: 'Client Receipt', partyName: 'Haji Abdul Razzaq', subContractorId: '', description: 'Plaster Stage Payment', amount: 1600000, mode: 'Bank Transfer' },
+        { id: 'tx-112', date: getRelativeDateISO(4), siteId: 'site-3', type: 'OUT', category: 'Sub-Contractor', partyName: 'Master Rafiq Plaster & Paint', subContractorId: 'sub-5', description: 'Internal Plaster Running Bill', amount: 420000, mode: 'Cash' },
+        { id: 'tx-113', date: getRelativeDateISO(5), siteId: 'site-1', type: 'OUT', category: 'Sub-Contractor', partyName: 'Naveed Electricals', subContractorId: 'sub-2', description: 'Ground Floor Conduit Piping Advance', amount: 220000, mode: 'Cash' },
+        { id: 'tx-114', date: getRelativeDateISO(5), siteId: 'site-6', type: 'IN', category: 'Client Receipt', partyName: 'Mr. Zubair Ahmed', subContractorId: '', description: 'Flooring & Woodwork Installment', amount: 1400000, mode: 'Bank Transfer' },
+        { id: 'tx-115', date: getRelativeDateISO(5), siteId: 'site-6', type: 'OUT', category: 'Sub-Contractor', partyName: 'Shahid Tile & Marble', subContractorId: 'sub-6', description: 'Porcelain Tile Fixing Advance', amount: 340000, mode: 'Cash' },
+        { id: 'tx-116', date: getRelativeDateISO(6), siteId: 'site-5', type: 'IN', category: 'Client Receipt', partyName: 'Engr. Kamran Khan', subContractorId: '', description: 'Initial Project Advance', amount: 1200000, mode: 'Cheque' },
+        { id: 'tx-117', date: getRelativeDateISO(6), siteId: 'site-5', type: 'OUT', category: 'Material', partyName: 'Bholari Crush & Sand', subContractorId: '', description: '15 Dumpers Reti & Crush', amount: 540000, mode: 'Cash' },
+        { id: 'tx-118', date: getRelativeDateISO(7), siteId: 'site-8', type: 'IN', category: 'Client Receipt', partyName: 'Col. (R) Farooq', subContractorId: '', description: '1st Installment Received', amount: 2200000, mode: 'Bank Transfer' },
+        { id: 'tx-119', date: getRelativeDateISO(7), siteId: 'site-8', type: 'OUT', category: 'Material', partyName: 'Amreli Steels Dealer', subContractorId: '', description: '6 Tons Deformed Steel Bars', amount: 1560000, mode: 'Bank Transfer' },
+        { id: 'tx-120', date: getRelativeDateISO(8), siteId: 'site-9', type: 'IN', category: 'Client Receipt', partyName: 'Metro Logistics', subContractorId: '', description: 'Warehouse Boundary & Floor Advance', amount: 2000000, mode: 'Cheque' },
+        { id: 'tx-121', date: getRelativeDateISO(8), siteId: 'site-9', type: 'OUT', category: 'Petty Cash', partyName: 'Supervisor Tariq', subContractorId: '', description: 'Site Office Setup & Generator Fuel', amount: 185000, mode: 'Petty Cash' },
+        { id: 'tx-122', date: getRelativeDateISO(9), siteId: 'site-10', type: 'IN', category: 'Client Receipt', partyName: 'Mrs. Sadia Bilal', subContractorId: '', description: 'Initial Token & Soil Test', amount: 1500000, mode: 'Bank Transfer' },
+        { id: 'tx-123', date: getRelativeDateISO(9), siteId: 'site-10', type: 'OUT', category: 'Other', partyName: 'GeoTech Labs Karachi', subContractorId: '', description: 'Soil Investigation & Architectural Approval', amount: 290000, mode: 'Cheque' }
+      ];
+
+      return {
+        sites,
+        subContractors,
+        transactions,
+        selectedSiteId: 'site-1',
+        selectedSubId: null
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = { ...getSampleData(), ...parsed };
+        } else {
+          appState = getSampleData();
+          saveState();
+        }
+      } catch (e) {
+        console.error('Failed to load state:', e);
+        appState = getSampleData();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('Failed to save state:', e);
+        showToast('Storage warning: Could not persist data locally.', 'error');
+      }
+    }
+
+    // ==================== TOAST & CONFIRMATION HELPERS ====================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white border border-slate-700';
+      const icon = type === 'error' ? 'fa-circle-exclamation text-rose-200' : 'fa-circle-check text-amber-400';
+
+      toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 text-xs font-medium pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span class="flex-1">${message}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function openConfirmDialog(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      const btn = document.getElementById('confirmProceedBtn');
+      btn.onclick = () => {
+        closeModal('confirmModal');
+        onConfirm();
+      };
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function promptResetSampleData() {
+      openConfirmDialog(
+        'Load Sample Data?',
+        'This will replace current entries with 10 realistic Pakistani construction sites and sample transactions.',
+        () => {
+          appState = getSampleData();
+          saveState();
+          refreshAllViews();
+          showToast('10 Sample Sites & Roznamcha loaded!');
+        }
+      );
+    }
+
+    function promptClearAllData() {
+      openConfirmDialog(
+        'Clear All Data?',
+        'All sites, sub-contractors, and daily entries will be permanently deleted so you can start fresh.',
+        () => {
+          appState = { sites: [], subContractors: [], transactions: [], selectedSiteId: null, selectedSubId: null };
+          saveState();
+          refreshAllViews();
+          showToast('All data cleared. Add your first site to begin!');
+        }
+      );
+    }
+
+    // ==================== NAVIGATION & MODALS ====================
+    function switchTab(tabName) {
+      ['dashboard', 'cashbook', 'sites', 'subcontractors'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.add('hidden');
+        document.getElementById(`tab-${t}`).classList.remove('active-tab');
+      });
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+      document.getElementById(`tab-${tabName}`).classList.add('active-tab');
+      refreshAllViews();
+    }
+
+    function toggleDataMenu() {
+      document.getElementById('dataMenuDropdown').classList.toggle('hidden');
+    }
+
+    // Close dropdown if clicked outside
+    document.addEventListener('click', (e) => {
+      const dropdown = document.getElementById('dataMenuDropdown');
+      if (!dropdown.classList.contains('hidden') && !e.target.closest('#dataMenuDropdown') && !e.target.closest('button[title="Data & Backup Options"]')) {
+        dropdown.classList.add('hidden');
+      }
+    });
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.add('hidden');
+    }
+
+    // ==================== CALCULATIONS ENGINE ====================
+    function getSiteMetrics(siteId) {
+      const siteTxs = appState.transactions.filter(t => t.siteId === siteId);
+      let cashIn = 0;
+      let cashOut = 0;
+      const breakdown = { 'Sub-Contractor': 0, 'Material': 0, 'Daily Labour': 0, 'Petty Cash': 0, 'Other': 0 };
+
+      siteTxs.forEach(t => {
+        const amt = Number(t.amount) || 0;
+        if (t.type === 'IN') {
+          cashIn += amt;
+        } else {
+          cashOut += amt;
+          if (breakdown[t.category] !== undefined) {
+            breakdown[t.category] += amt;
+          } else {
+            breakdown['Other'] += amt;
+          }
+        }
+      });
+
+      return {
+        cashIn,
+        cashOut,
+        net: cashIn - cashOut,
+        breakdown,
+        transactions: siteTxs.sort((a, b) => b.date.localeCompare(a.date))
+      };
+    }
+
+    function getSubContractorMetrics(sub) {
+      const linkedTxs = appState.transactions.filter(
+        t => t.type === 'OUT' && (t.subContractorId === sub.id || (t.category === 'Sub-Contractor' && t.partyName.trim().toLowerCase() === sub.name.trim().toLowerCase()))
+      );
+      const totalPaid = linkedTxs.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+      const contractAmt = Number(sub.contractAmount) || 0;
+      const retentionPct = Number(sub.retentionPct) || 0;
+      const retentionAmount = Math.round((contractAmt * retentionPct) / 100);
+      const payableBeforeRetention = contractAmt - retentionAmount;
+      const netBalancePayable = payableBeforeRetention - totalPaid;
+      const progressPct = contractAmt > 0 ? Math.min(100, Math.round((totalPaid / contractAmt) * 100)) : 0;
+
+      return {
+        totalPaid,
+        retentionAmount,
+        netBalancePayable,
+        progressPct,
+        transactions: linkedTxs.sort((a, b) => b.date.localeCompare(a.date))
+      };
+    }
+
+    // ==================== RENDER VIEW 1: MASTER DASHBOARD ====================
+    function renderDashboard() {
+      const today = getTodayISO();
+      let totalIn = 0, totalOut = 0, todayIn = 0, todayOut = 0;
+      const globalBreakdown = { 'Sub-Contractor': 0, 'Material': 0, 'Daily Labour': 0, 'Petty Cash': 0, 'Other': 0 };
+
+      appState.transactions.forEach(t => {
+        const amt = Number(t.amount) || 0;
+        if (t.type === 'IN') {
+          totalIn += amt;
+          if (t.date === today) todayIn += amt;
+        } else {
+          totalOut += amt;
+          if (t.date === today) todayOut += amt;
+          if (globalBreakdown[t.category] !== undefined) globalBreakdown[t.category] += amt;
+          else globalBreakdown['Other'] += amt;
+        }
+      });
+
+      let totalSubPayable = 0;
+      let totalRetention = 0;
+      appState.subContractors.forEach(sub => {
+        const m = getSubContractorMetrics(sub);
+        if (m.netBalancePayable > 0) totalSubPayable += m.netBalancePayable;
+        totalRetention += m.retentionAmount;
+      });
+
+      document.getElementById('kpiTotalIn').textContent = formatPKR(totalIn);
+      document.getElementById('kpiTodayIn').textContent = `+${formatPKR(todayIn)} today`;
+      document.getElementById('kpiTotalOut').textContent = formatPKR(totalOut);
+      document.getElementById('kpiTodayOut').textContent = `-${formatPKR(todayOut)} today`;
+
+      const netFlow = totalIn - totalOut;
+      const netEl = document.getElementById('kpiNetFlow');
+      netEl.textContent = formatPKR(netFlow);
+      netEl.className = `text-2xl font-extrabold font-mono tracking-tight ${netFlow >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+
+      const todayNet = todayIn - todayOut;
+      const todayBadge = document.getElementById('todayNetBadge');
+      todayBadge.textContent = formatPKR(todayNet);
+      todayBadge.className = `font-mono font-bold ${todayNet >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+
+      document.getElementById('kpiSubPayable').textContent = formatPKR(totalSubPayable);
+      document.getElementById('kpiRetentionHeld').textContent = `Ret: ${formatPKR(totalRetention)}`;
+
+      // Render Site-Wise Summary Table
+      const searchQ = (document.getElementById('dashboardSiteSearch').value || '').toLowerCase();
+      const tbody = document.getElementById('dashboardSitesTableBody');
+      const filteredSites = appState.sites.filter(s =>
+        s.code.toLowerCase().includes(searchQ) ||
+        s.name.toLowerCase().includes(searchQ) ||
+        s.client.toLowerCase().includes(searchQ)
+      );
+
+      if (filteredSites.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">No construction sites found. Click "+ New Site" to add one.</td></tr>`;
+      } else {
+        tbody.innerHTML = filteredSites.map(site => {
+          const m = getSiteMetrics(site.id);
+          const isPositive = m.net >= 0;
+          return `
+            <tr onclick="openSiteLedgerFromDashboard('${site.id}')" class="hover:bg-amber-50/50 transition cursor-pointer group">
+              <td class="py-3.5 px-4">
+                <div class="flex items-center gap-2.5">
+                  <span class="font-mono text-xs font-bold bg-slate-900 text-amber-400 px-2 py-1 rounded-md">${site.code}</span>
+                  <div>
+                    <p class="font-semibold text-slate-900 group-hover:text-amber-700 transition text-xs sm:text-sm">${site.name}</p>
+                    <p class="text-[11px] text-slate-400">${site.status}</p>
+                  </div>
+                </div>
+              </td>
+              <td class="py-3.5 px-4 text-xs sm:text-sm text-slate-700 font-medium">${site.client}</td>
+              <td class="py-3.5 px-4 text-right font-mono text-xs sm:text-sm font-semibold text-emerald-700">${formatPKR(m.cashIn)}</td>
+              <td class="py-3.5 px-4 text-right font-mono text-xs sm:text-sm font-semibold text-rose-600">${formatPKR(m.cashOut)}</td>
+              <td class="py-3.5 px-4 text-right font-mono text-xs sm:text-sm font-bold ${isPositive ? 'text-slate-900' : 'text-rose-600'}">${formatPKR(m.net)}</td>
+              <td class="py-3.5 px-4 text-center">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold ${isPositive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                  <span class="w-1.5 h-1.5 rounded-full ${isPositive ? 'bg-emerald-500' : 'bg-rose-500'}"></span>
+                  ${isPositive ? 'Surplus' : 'Deficit'}
+                </span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Render Category Breakdown Bars
+      const breakdownEl = document.getElementById('categoryBreakdownList');
+      const catColors = {
+        'Sub-Contractor': 'bg-amber-500',
+        'Material': 'bg-blue-600',
+        'Daily Labour': 'bg-emerald-500',
+        'Petty Cash': 'bg-purple-500',
+        'Other': 'bg-slate-500'
+      };
+      breakdownEl.innerHTML = Object.entries(globalBreakdown).map(([cat, amt]) => {
+        const pct = totalOut > 0 ? Math.round((amt / totalOut) * 100) : 0;
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-semibold text-slate-700">${cat}</span>
+              <span class="font-mono font-bold text-slate-900">${formatPKR(amt)} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="${catColors[cat]} h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Render Recent 6 Transactions
+      const recentTxs = [...appState.transactions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+      const recentBody = document.getElementById('dashboardRecentTxBody');
+      if (recentTxs.length === 0) {
+        recentBody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400 text-xs">No transactions logged yet.</td></tr>`;
+      } else {
+        recentBody.innerHTML = recentTxs.map(tx => {
+          const site = appState.sites.find(s => s.id === tx.siteId);
+          const isIn = tx.type === 'IN';
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${formatDateDisplay(tx.date)}</td>
+              <td class="py-3 px-4">
+                <span class="font-mono text-[11px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">${site ? site.code : 'N/A'}</span>
+              </td>
+              <td class="py-3 px-4">
+                <p class="font-semibold text-slate-800 text-xs">${tx.partyName}</p>
+                <p class="text-[11px] text-slate-400 truncate max-w-[200px]">${tx.category} • ${tx.description}</p>
+              </td>
+              <td class="py-3 px-4 text-right font-mono font-bold text-xs ${isIn ? 'text-emerald-600' : 'text-rose-600'}">
+                ${isIn ? '+' : '-'}${formatPKR(tx.amount)}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function openSiteLedgerFromDashboard(siteId) {
+      appState.selectedSiteId = siteId;
+      switchTab('sites');
+    }
+
+    // ==================== RENDER VIEW 2: DAILY CASH BOOK ====================
+    function populateCashBookSiteFilter() {
+      const sel = document.getElementById('cbFilterSite');
+      const currentVal = sel.value;
+      sel.innerHTML = `<option value="ALL">All Sites (${appState.sites.length} Projects)</option>` +
+        appState.sites.map(s => `<option value="${s.id}">${s.code} — ${s.name}</option>`).join('');
+      if ([...sel.options].some(o => o.value === currentVal)) sel.value = currentVal;
+    }
+
+    function renderCashBook() {
+      populateCashBookSiteFilter();
+      const q = (document.getElementById('cbSearch').value || '').toLowerCase();
+      const siteF = document.getElementById('cbFilterSite').value;
+      const typeF = document.getElementById('cbFilterType').value;
+      const catF = document.getElementById('cbFilterCategory').value;
+      const dateF = document.getElementById('cbFilterDate').value;
+
+      const filtered = appState.transactions
+        .filter(tx => {
+          if (siteF !== 'ALL' && tx.siteId !== siteF) return false;
+          if (typeF !== 'ALL' && tx.type !== typeF) return false;
+          if (catF !== 'ALL' && tx.category !== catF) return false;
+          if (dateF && tx.date !== dateF) return false;
+          if (q) {
+            const hay = `${tx.partyName} ${tx.description} ${tx.category} ${tx.mode}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      let fIn = 0, fOut = 0;
+      filtered.forEach(t => {
+        if (t.type === 'IN') fIn += Number(t.amount) || 0;
+        else fOut += Number(t.amount) || 0;
+      });
+
+      document.getElementById('cbFilteredIn').textContent = formatPKR(fIn);
+      document.getElementById('cbFilteredOut').textContent = formatPKR(fOut);
+      document.getElementById('cbFilteredNet').textContent = formatPKR(fIn - fOut);
+
+      const tbody = document.getElementById('cashBookTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400 text-xs">No matching transactions found for the selected filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(tx => {
+        const site = appState.sites.find(s => s.id === tx.siteId);
+        const isIn = tx.type === 'IN';
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap font-medium">${formatDateDisplay(tx.date)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="font-mono text-[11px] font-bold bg-slate-900 text-amber-400 px-2 py-0.5 rounded">${site ? site.code : 'N/A'}</span>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${isIn ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}">${tx.category}</span>
+            </td>
+            <td class="py-3 px-4 font-semibold text-slate-800 text-xs">${tx.partyName}</td>
+            <td class="py-3 px-4 text-xs text-slate-500 max-w-xs truncate" title="${tx.description}">${tx.description}</td>
+            <td class="py-3 px-4 text-[11px] text-slate-500 whitespace-nowrap">${tx.mode}</td>
+            <td class="py-3 px-4 text-right font-mono font-bold text-xs text-emerald-600 whitespace-nowrap">${isIn ? formatPKR(tx.amount) : '—'}</td>
+            <td class="py-3 px-4 text-right font-mono font-bold text-xs text-rose-600 whitespace-nowrap">${!isIn ? formatPKR(tx.amount) : '—'}</td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">
+              <button onclick="openTransactionModal('${tx.id}')" class="text-slate-400 hover:text-amber-600 p-1 transition cursor-pointer" title="Edit Entry">
+                <i class="fa-solid fa-pen-to-square"></i>
+              </button>
+              <button onclick="deleteTransaction('${tx.id}')" class="text-slate-400 hover:text-rose-600 p-1 transition ml-1 cursor-pointer" title="Delete Entry">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== RENDER VIEW 3: SITES LEDGER ====================
+    function renderSitesView() {
+      const searchQ = (document.getElementById('siteListSearch').value || '').toLowerCase();
+      const filteredSites = appState.sites.filter(s =>
+        s.code.toLowerCase().includes(searchQ) ||
+        s.name.toLowerCase().includes(searchQ) ||
+        s.client.toLowerCase().includes(searchQ)
+      );
+
+      if (!appState.selectedSiteId && filteredSites.length > 0) {
+        appState.selectedSiteId = filteredSites[0].id;
+      }
+
+      const listEl = document.getElementById('sitesSelectorList');
+      if (filteredSites.length === 0) {
+        listEl.innerHTML = `<div class="bg-white p-6 rounded-2xl text-center text-xs text-slate-400 border border-slate-200">No sites found.</div>`;
+      } else {
+        listEl.innerHTML = filteredSites.map(site => {
+          const m = getSiteMetrics(site.id);
+          const isSelected = site.id === appState.selectedSiteId;
+          return `
+            <div onclick="selectSite('${site.id}')" class="p-4 rounded-2xl border transition cursor-pointer ${isSelected ? 'bg-slate-900 text-white border-slate-900 shadow-md' : 'bg-white text-slate-800 border-slate-200 hover:border-amber-400'}">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="font-mono text-xs font-bold px-2 py-0.5 rounded ${isSelected ? 'bg-amber-500 text-slate-950' : 'bg-slate-100 text-slate-800'}">${site.code}</span>
+                <span class="text-[11px] font-semibold ${m.net >= 0 ? (isSelected ? 'text-emerald-400' : 'text-emerald-600') : 'text-rose-400'} font-mono">
+                  Net: ${formatPKR(m.net)}
+                </span>
+              </div>
+              <h4 class="font-bold text-sm truncate">${site.name}</h4>
+              <p class="text-xs ${isSelected ? 'text-slate-400' : 'text-slate-500'} mt-0.5">Client: ${site.client}</p>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render Selected Site Ledger Panel
+      const panel = document.getElementById('selectedSiteDetailPanel');
+      const activeSite = appState.sites.find(s => s.id === appState.selectedSiteId);
+
+      if (!activeSite) {
+        panel.innerHTML = `<div class="p-12 text-center text-slate-400 text-sm">Select or add a construction site to view its detailed Khata.</div>`;
+        return;
+      }
+
+      const m = getSiteMetrics(activeSite.id);
+      const siteSubs = appState.subContractors.filter(sc => sc.siteId === activeSite.id);
+
+      panel.innerHTML = `
+        <div class="bg-slate-900 text-white p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <span class="font-mono text-xs font-extrabold bg-amber-500 text-slate-950 px-2.5 py-1 rounded-lg">${activeSite.code}</span>
+                <span class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg">${activeSite.status}</span>
+              </div>
+              <h3 class="text-xl font-bold mt-2">${activeSite.name}</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Client: <strong class="text-slate-200">${activeSite.client}</strong> • Est. Budget: <span class="font-mono">${formatPKR(activeSite.budget)}</span></p>
+            </div>
+            <button onclick="openTransactionModalForSite('${activeSite.id}')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-4 py-2.5 rounded-xl shadow transition flex items-center gap-2 self-start cursor-pointer">
+              <i class="fa-solid fa-plus"></i> Add Site Entry
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 mt-5 pt-5 border-t border-slate-800">
+            <div>
+              <p class="text-[11px] text-slate-400 uppercase">Client Received</p>
+              <p class="text-base sm:text-lg font-bold font-mono text-emerald-400 mt-0.5">${formatPKR(m.cashIn)}</p>
+            </div>
+            <div>
+              <p class="text-[11px] text-slate-400 uppercase">Total Invested</p>
+              <p class="text-base sm:text-lg font-bold font-mono text-rose-400 mt-0.5">${formatPKR(m.cashOut)}</p>
+            </div>
+            <div>
+              <p class="text-[11px] text-slate-400 uppercase">Net Site Balance</p>
+              <p class="text-base sm:text-lg font-bold font-mono ${m.net >= 0 ? 'text-white' : 'text-rose-400'} mt-0.5">${formatPKR(m.net)}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Expense Head Breakdown for this Site -->
+        <div class="p-5 bg-slate-50 border-b border-slate-200">
+          <p class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">Site Expense Breakdown</p>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            ${Object.entries(m.breakdown).map(([cat, val]) => `
+              <div class="bg-white p-3 rounded-xl border border-slate-200/80">
+                <p class="text-[10px] font-semibold text-slate-500 truncate">${cat}</p>
+                <p class="text-xs sm:text-sm font-bold font-mono text-slate-900 mt-1">${formatPKR(val)}</p>
+              </div>
+            `).join('')}
+          </div>
+          ${siteSubs.length > 0 ? `
+            <div class="mt-3 pt-3 border-t border-slate-200/80 flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-semibold text-slate-500">Assigned Sub-Contractors:</span>
+              ${siteSubs.map(sc => `<span class="text-[11px] bg-amber-100 text-amber-900 font-semibold px-2.5 py-0.5 rounded-full">${sc.name} (${sc.trade})</span>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- Site Ledger Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-white text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 font-bold">Date</th>
+                <th class="py-3 px-4 font-bold">Category</th>
+                <th class="py-3 px-4 font-bold">Party & Description</th>
+                <th class="py-3 px-4 font-bold text-right">Cash In</th>
+                <th class="py-3 px-4 font-bold text-right">Cash Out</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+              ${m.transactions.length === 0 ? `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">No transactions recorded for this site yet.</td></tr>` :
+                m.transactions.map(tx => {
+                  const isIn = tx.type === 'IN';
+                  return `
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${formatDateDisplay(tx.date)}</td>
+                      <td class="py-3 px-4 text-xs font-semibold text-slate-700 whitespace-nowrap">${tx.category}</td>
+                      <td class="py-3 px-4">
+                        <p class="font-semibold text-slate-900 text-xs">${tx.partyName}</p>
+                        <p class="text-[11px] text-slate-400">${tx.description} (${tx.mode})</p>
+                      </td>
+                      <td class="py-3 px-4 text-right font-mono font-bold text-xs text-emerald-600">${isIn ? formatPKR(tx.amount) : '—'}</td>
+                      <td class="py-3 px-4 text-right font-mono font-bold text-xs text-rose-600">${!isIn ? formatPKR(tx.amount) : '—'}</td>
+                    </tr>
+                  `;
+                }).join('')
+              }
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function selectSite(siteId) {
+      appState.selectedSiteId = siteId;
+      renderSitesView();
+    }
+
+    // ==================== RENDER VIEW 4: SUB-CONTRACTORS (THEKEDAR KHATA) ====================
+    function renderSubContractorsView() {
+      const grid = document.getElementById('subContractorsGrid');
+      if (appState.subContractors.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white p-10 rounded-2xl text-center text-slate-400 text-sm border border-slate-200">No sub-contractors registered yet. Click "+ Register Sub-Contractor" to add your thekedars.</div>`;
+        document.getElementById('subContractorHistoryPanel').classList.add('hidden');
+        return;
+      }
+
+      grid.innerHTML = appState.subContractors.map(sub => {
+        const site = appState.sites.find(s => s.id === sub.siteId);
+        const m = getSubContractorMetrics(sub);
+        const isSelected = appState.selectedSubId === sub.id;
+
+        return `
+          <div onclick="selectSubContractor('${sub.id}')" class="bg-white rounded-2xl p-5 border-2 transition cursor-pointer flex flex-col justify-between ${isSelected ? 'border-amber-500 shadow-lg' : 'border-slate-200/80 hover:border-amber-300 shadow-sm'}">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-md">${sub.trade}</span>
+                  <h3 class="text-base font-bold text-slate-900 mt-1.5">${sub.name}</h3>
+                </div>
+                <span class="font-mono text-[11px] font-bold bg-slate-900 text-amber-400 px-2 py-1 rounded-md">${site ? site.code : 'Unassigned'}</span>
+              </div>
+              ${sub.phone ? `<p class="text-[11px] text-slate-500 mt-1"><i class="fa-solid fa-circle-info mr-1 text-slate-400"></i>${sub.phone}</p>` : ''}
+
+              <!-- Financial Breakdown Box -->
+              <div class="mt-4 pt-3 border-t border-slate-100 space-y-2 text-xs">
+                <div class="flex justify-between">
+                  <span class="text-slate-500">Agreed Contract:</span>
+                  <span class="font-mono font-bold text-slate-900">${formatPKR(sub.contractAmount)}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-500">Total Paid / Advances:</span>
+                  <span class="font-mono font-bold text-emerald-700">${formatPKR(m.totalPaid)}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-500">Retention Held (${sub.retentionPct}%):</span>
+                  <span class="font-mono font-semibold text-slate-600">${formatPKR(m.retentionAmount)}</span>
+                </div>
+                <div class="flex justify-between pt-2 border-t border-dashed border-slate-200">
+                  <span class="font-bold text-slate-800">Net Payable Balance:</span>
+                  <span class="font-mono font-extrabold ${m.netBalancePayable > 0 ? 'text-rose-600' : 'text-emerald-600'}">${formatPKR(m.netBalancePayable)}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Progress Bar & Quick Pay Button -->
+            <div class="mt-4">
+              <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+                <span>Paid Progress</span>
+                <span class="font-mono font-bold text-slate-600">${m.progressPct}%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-3">
+                <div class="bg-amber-500 h-full rounded-full" style="width: ${m.progressPct}%"></div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="event.stopPropagation(); openQuickPaySub('${sub.id}')" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold py-2 rounded-xl transition cursor-pointer">
+                  <i class="fa-solid fa-money-bill-wave text-amber-400 mr-1.5"></i> Pay Advance / Bill
+                </button>
+                <button onclick="event.stopPropagation(); selectSubContractor('${sub.id}')" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition cursor-pointer" title="View Khata History">
+                  <i class="fa-solid fa-list-ul"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Render Selected Sub-Contractor History Panel
+      const historyPanel = document.getElementById('subContractorHistoryPanel');
+      const selectedSub = appState.subContractors.find(s => s.id === appState.selectedSubId);
+
+      if (!selectedSub) {
+        historyPanel.classList.add('hidden');
+        return;
+      }
+
+      const site = appState.sites.find(s => s.id === selectedSub.siteId);
+      const m = getSubContractorMetrics(selectedSub);
+
+      historyPanel.classList.remove('hidden');
+      historyPanel.innerHTML = `
+        <div class="bg-amber-50 px-6 py-4 border-b border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Payment & Advance Khata: ${selectedSub.name}</h3>
+            <p class="text-xs text-slate-600">${selectedSub.trade} • Site: <strong>${site ? `${site.code} (${site.name})` : 'N/A'}</strong></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openQuickPaySub('${selectedSub.id}')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer">
+              + Record Payment
+            </button>
+            <button onclick="deleteSubContractor('${selectedSub.id}')" class="bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer">
+              Delete
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-5 font-bold">Date</th>
+                <th class="py-3 px-5 font-bold">Description / Bill Note</th>
+                <th class="py-3 px-5 font-bold">Payment Mode</th>
+                <th class="py-3 px-5 font-bold text-right">Amount Paid (PKR)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+              ${m.transactions.length === 0 ? `<tr><td colspan="4" class="py-8 text-center text-slate-400 text-xs">No payments or advances recorded for this sub-contractor yet.</td></tr>` :
+                m.transactions.map(tx => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-5 text-xs text-slate-600 font-medium">${formatDateDisplay(tx.date)}</td>
+                    <td class="py-3 px-5 text-xs font-semibold text-slate-800">${tx.description}</td>
+                    <td class="py-3 px-5 text-xs text-slate-500">${tx.mode}</td>
+                    <td class="py-3 px-5 text-right font-mono font-bold text-xs text-emerald-700">${formatPKR(tx.amount)}</td>
+                  </tr>
+                `).join('')
+              }
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function selectSubContractor(subId) {
+      appState.selectedSubId = appState.selectedSubId === subId ? null : subId;
+      renderSubContractorsView();
+      if (appState.selectedSubId) {
+        document.getElementById('subContractorHistoryPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    // ==================== FORMS & CRUD ACTIONS ====================
+    function openTransactionModal(editTxId = null) {
+      if (appState.sites.length === 0) {
+        showToast('Please add at least one construction site first!', 'error');
+        openSiteModal();
+        return;
+      }
+
+      const siteSelect = document.getElementById('txSiteId');
+      siteSelect.innerHTML = appState.sites.map(s => `<option value="${s.id}">${s.code} — ${s.name}</option>`).join('');
+
+      if (editTxId) {
+        const tx = appState.transactions.find(t => t.id === editTxId);
+        if (!tx) return;
+        document.getElementById('txModalTitle').textContent = 'Edit Daily Entry';
+        document.getElementById('txId').value = tx.id;
+        document.querySelector(`input[name="txType"][value="${tx.type}"]`).checked = true;
+        document.getElementById('txDate').value = tx.date;
+        document.getElementById('txSiteId').value = tx.siteId;
+        handleTxTypeChange();
+        document.getElementById('txCategory').value = tx.category;
+        handleCategoryChange();
+        if (tx.subContractorId) {
+          document.getElementById('txSubContractorId').value = tx.subContractorId;
+        }
+        document.getElementById('txPartyName').value = tx.partyName;
+        document.getElementById('txAmount').value = tx.amount;
+        document.getElementById('txDescription').value = tx.description;
+        document.getElementById('txMode').value = tx.mode;
+      } else {
+        document.getElementById('txModalTitle').textContent = 'Log Daily Entry (Roznamcha)';
+        document.getElementById('txId').value = '';
+        document.querySelector('input[name="txType"][value="OUT"]').checked = true;
+        document.getElementById('txDate').value = getTodayISO();
+        if (appState.selectedSiteId) siteSelect.value = appState.selectedSiteId;
+        document.getElementById('txAmount').value = '';
+        document.getElementById('txDescription').value = '';
+        document.getElementById('txPartyName').value = '';
+        handleTxTypeChange();
+      }
+
+      document.getElementById('transactionModal').classList.remove('hidden');
+    }
+
+    function openTransactionModalForSite(siteId) {
+      appState.selectedSiteId = siteId;
+      openTransactionModal();
+    }
+
+    function openQuickPaySub(subId) {
+      const sub = appState.subContractors.find(s => s.id === subId);
+      if (!sub) return;
+      openTransactionModal();
+      document.querySelector('input[name="txType"][value="OUT"]').checked = true;
+      document.getElementById('txSiteId').value = sub.siteId;
+      handleTxTypeChange();
+      document.getElementById('txCategory').value = 'Sub-Contractor';
+      handleCategoryChange();
+      document.getElementById('txSubContractorId').value = sub.id;
+      syncSubContractorName();
+      document.getElementById('txDescription').value = 'Weekly Advance / Running Bill Payment';
+    }
+
+    function handleTxTypeChange() {
+      const type = document.querySelector('input[name="txType"]:checked').value;
+      const catSel = document.getElementById('txCategory');
+      const siteId = document.getElementById('txSiteId').value;
+      const site = appState.sites.find(s => s.id === siteId);
+
+      if (type === 'IN') {
+        catSel.value = 'Client Receipt';
+        if (site && !document.getElementById('txId').value) {
+          document.getElementById('txPartyName').value = site.client;
+        }
+      } else {
+        if (catSel.value === 'Client Receipt') catSel.value = 'Sub-Contractor';
+      }
+      handleCategoryChange();
+    }
+
+    function handleCategoryChange() {
+      const cat = document.getElementById('txCategory').value;
+      const subWrapper = document.getElementById('subContractorSelectWrapper');
+      const partyInput = document.getElementById('txPartyName');
+
+      if (cat === 'Sub-Contractor') {
+        subWrapper.classList.remove('hidden');
+        populateSubContractorsForSite();
+      } else {
+        subWrapper.classList.add('hidden');
+        document.getElementById('txSubContractorId').value = '';
+      }
+
+      if (cat === 'Client Receipt') {
+        document.querySelector('input[name="txType"][value="IN"]').checked = true;
+        const siteId = document.getElementById('txSiteId').value;
+        const site = appState.sites.find(s => s.id === siteId);
+        if (site && !partyInput.value) partyInput.value = site.client;
+      }
+    }
+
+    function populateSubContractorsForSite() {
+      const siteId = document.getElementById('txSiteId').value;
+      const subSel = document.getElementById('txSubContractorId');
+      const siteSubs = appState.subContractors.filter(s => s.siteId === siteId);
+      const otherSubs = appState.subContractors.filter(s => s.siteId !== siteId);
+
+      let html = `<option value="">-- Choose Sub-Contractor (or type name below) --</option>`;
+      if (siteSubs.length > 0) {
+        html += `<optgroup label="Assigned to this Site">` +
+          siteSubs.map(s => `<option value="${s.id}">${s.name} (${s.trade})</option>`).join('') +
+          `</optgroup>`;
+      }
+      if (otherSubs.length > 0) {
+        html += `<optgroup label="Other Sites Sub-Contractors">` +
+          otherSubs.map(s => `<option value="${s.id}">${s.name} (${s.trade})</option>`).join('') +
+          `</optgroup>`;
+      }
+      subSel.innerHTML = html;
+    }
+
+    function syncSubContractorName() {
+      const subId = document.getElementById('txSubContractorId').value;
+      const sub = appState.subContractors.find(s => s.id === subId);
+      if (sub) {
+        document.getElementById('txPartyName').value = sub.name;
+      }
+    }
+
+    function saveTransaction(e) {
+      e.preventDefault();
+      const id = document.getElementById('txId').value;
+      const type = document.querySelector('input[name="txType"]:checked').value;
+      const date = document.getElementById('txDate').value;
+      const siteId = document.getElementById('txSiteId').value;
+      const category = document.getElementById('txCategory').value;
+      const mode = document.getElementById('txMode').value;
+      const subContractorId = document.getElementById('txSubContractorId').value;
+      let partyName = document.getElementById('txPartyName').value.trim();
+      const amount = parseFloat(document.getElementById('txAmount').value);
+      const description = document.getElementById('txDescription').value.trim();
+
+      if (!partyName && subContractorId) {
+        const sub = appState.subContractors.find(s => s.id === subContractorId);
+        if (sub) partyName = sub.name;
+      }
+      if (!partyName) partyName = 'General Party';
+
+      const entry = {
+        id: id || 'tx-' + Date.now(),
+        date,
+        siteId,
+        type,
+        category,
+        partyName,
+        subContractorId: category === 'Sub-Contractor' ? subContractorId : '',
+        description,
+        amount,
+        mode
+      };
+
+      if (id) {
+        const idx = appState.transactions.findIndex(t => t.id === id);
+        if (idx !== -1) appState.transactions[idx] = entry;
+        showToast('Transaction updated successfully!');
+      } else {
+        appState.transactions.unshift(entry);
+        showToast(`${type === 'IN' ? 'Cash In' : 'Expense'} of ${formatPKR(amount)} logged!`);
+      }
+
+      saveState();
+      closeModal('transactionModal');
+      refreshAllViews();
+    }
+
+    function deleteTransaction(txId) {
+      openConfirmDialog(
+        'Delete Entry?',
+        'This transaction will be removed from the Cash Book and site/sub-contractor totals will recalculate.',
+        () => {
+          appState.transactions = appState.transactions.filter(t => t.id !== txId);
+          saveState();
+          refreshAllViews();
+          showToast('Entry deleted.');
+        }
+      );
+    }
+
+    // Site CRUD
+    function openSiteModal() {
+      document.getElementById('siteCode').value = `S${String(appState.sites.length + 1).padStart(2, '0')}-`;
+      document.getElementById('siteName').value = '';
+      document.getElementById('siteClient').value = '';
+      document.getElementById('siteBudget').value = '';
+      document.getElementById('siteModal').classList.remove('hidden');
+    }
+
+    function saveSite(e) {
+      e.preventDefault();
+      const newSite = {
+        id: 'site-' + Date.now(),
+        code: document.getElementById('siteCode').value.trim().toUpperCase(),
+        name: document.getElementById('siteName').value.trim(),
+        client: document.getElementById('siteClient').value.trim(),
+        budget: parseFloat(document.getElementById('siteBudget').value) || 0,
+        status: document.getElementById('siteStatus').value
+      };
+
+      appState.sites.push(newSite);
+      appState.selectedSiteId = newSite.id;
+      saveState();
+      closeModal('siteModal');
+      refreshAllViews();
+      showToast(`Site ${newSite.code} added successfully!`);
+    }
+
+    // Sub-Contractor CRUD
+    function openSubModal() {
+      if (appState.sites.length === 0) {
+        showToast('Add a construction site before registering a sub-contractor.', 'error');
+        openSiteModal();
+        return;
+      }
+      const subSiteSel = document.getElementById('subSiteId');
+      subSiteSel.innerHTML = appState.sites.map(s => `<option value="${s.id}">${s.code} — ${s.name}</option>`).join('');
+      if (appState.selectedSiteId) subSiteSel.value = appState.selectedSiteId;
+
+      document.getElementById('subName').value = '';
+      document.getElementById('subContractAmount').value = '';
+      document.getElementById('subPhone').value = '';
+      document.getElementById('subModal').classList.remove('hidden');
+    }
+
+    function saveSubContractor(e) {
+      e.preventDefault();
+      const newSub = {
+        id: 'sub-' + Date.now(),
+        name: document.getElementById('subName').value.trim(),
+        trade: document.getElementById('subTrade').value,
+        siteId: document.getElementById('subSiteId').value,
+        contractAmount: parseFloat(document.getElementById('subContractAmount').value) || 0,
+        retentionPct: parseFloat(document.getElementById('subRetentionPct').value) || 0,
+        phone: document.getElementById('subPhone').value.trim()
+      };
+
+      appState.subContractors.push(newSub);
+      appState.selectedSubId = newSub.id;
+      saveState();
+      closeModal('subModal');
+      refreshAllViews();
+      showToast(`Sub-contractor "${newSub.name}" registered!`);
+    }
+
+    function deleteSubContractor(subId) {
+      openConfirmDialog(
+        'Remove Sub-Contractor?',
+        'This removes the sub-contractor profile from Thekedar Khata. Existing cash book entries will remain.',
+        () => {
+          appState.subContractors = appState.subContractors.filter(s => s.id !== subId);
+          if (appState.selectedSubId === subId) appState.selectedSubId = null;
+          saveState();
+          refreshAllViews();
+          showToast('Sub-contractor removed.');
+        }
+      );
+    }
+
+    // ==================== EXPORT CSV ====================
+    function exportCSV() {
+      if (appState.transactions.length === 0) {
+        showToast('No transactions available to export.', 'error');
+        return;
+      }
+      const headers = ['Date', 'Site Code', 'Site Name', 'Type', 'Category', 'Party / Sub-Contractor', 'Description', 'Cash In (PKR)', 'Cash Out (PKR)', 'Payment Mode'];
+      const rows = appState.transactions.map(tx => {
+        const site = appState.sites.find(s => s.id === tx.siteId);
+        return [
+          tx.date,
+          site ? site.code : '',
+          site ? `"${site.name.replace(/"/g, '""')}"` : '',
+          tx.type === 'IN' ? 'Cash In' : 'Cash Out',
+          `"${tx.category}"`,
+          `"${tx.partyName.replace(/"/g, '""')}"`,
+          `"${tx.description.replace(/"/g, '""')}"`,
+          tx.type === 'IN' ? tx.amount : 0,
+          tx.type === 'OUT' ? tx.amount : 0,
+          `"${tx.mode}"`
+        ].join(',');
+      });
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement('a');
+      link.setAttribute('href', encodedUri);
+      link.setAttribute('download', `SiteKhata_Roznamcha_${getTodayISO()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('Cash Book exported to CSV!');
+    }
+
+    // ==================== MASTER REFRESH ====================
+    function refreshAllViews() {
+      document.getElementById('navSiteCount').textContent = appState.sites.length;
+      renderDashboard();
+      renderCashBook();
+      renderSitesView();
+      renderSubContractorsView();
+    }
+
+    // Initialize Application
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      refreshAllViews();
+    });
+  </script>
+</body>
+</html>
